@@ -212,7 +212,7 @@ th:nth-child(8) { position:relative; text-align:right; padding-right:32px; }
   </div>
 
   <script src="./bootstrap.js"></script>
-  <script src="./archive-api.js?v=1.20.2"></script>
+  <script src="./archive-api.js?v=1.20.3"></script>
   <script>
     'use strict';
 
@@ -386,12 +386,10 @@ th:nth-child(8) { position:relative; text-align:right; padding-right:32px; }
         var category = String(item.category || '');
         var tags = itemTags(item);
         var categoryClass = category.toLowerCase() === 'paid' ? 'paid' : category.toLowerCase() === 'free' ? 'free' : '';
-        var esUrl = safeUrl(item.eroscripts);
-        var image = 'data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=';
-        var esAttr = esUrl ? ' data-es-url="' + escapeHtml(esUrl) + '"' : '';
-        var titleAttr = ' data-preview-title="' + escapeHtml(item.title || '') + '"';
-        var categoryAttr = ' data-preview-category="' + escapeHtml(category) + '"';
-        var preview = '<img class="preview" loading="lazy" decoding="async" fetchpriority="low" data-src="' + image + '"' + esAttr + titleAttr + categoryAttr + ' alt="Preview" referrerpolicy="no-referrer">';
+        var image = safeUrl(item.image);
+        var preview = image
+          ? '<img class="preview" loading="lazy" decoding="async" fetchpriority="low" data-src="' + escapeHtml(image) + '" alt="Preview" referrerpolicy="no-referrer">'
+          : '<span class="preview-placeholder" aria-label="Thumbnail unavailable">—</span>';
         return '<tr>' +
           '<td><span class="category-badge ' + categoryClass + '">' + escapeHtml(category || '—') + '</span></td>' +
           '<td>' + preview + '</td>' +
@@ -421,7 +419,6 @@ th:nth-child(8) { position:relative; text-align:right; padding-right:32px; }
       alignReleaseDateText();
       alignLengthText();
       observePreviewImages();
-      resolveEsPreviews();
     }
     function requestPage(silent) {
       if (!window.google || !google.script || !google.script.run) return;
@@ -518,36 +515,6 @@ th:nth-child(8) { position:relative; text-align:right; padding-right:32px; }
       });
     }
 
-    function resolveEsPreviews() {
-      if (!window.google || !google.script || !google.script.run) return;
-      var images = Array.prototype.slice.call(document.querySelectorAll('img.preview[data-preview-title]'))
-        .filter(function (img) { return img.getAttribute('data-es-resolving') !== '1' && img.getAttribute('data-es-resolved') !== '1' && !/^https:\/\/lh3\.googleusercontent\.com\/d\//i.test(img.getAttribute('data-src') || img.src || ''); });
-      if (!images.length) return;
-      window.setTimeout(function () {
-        images.forEach(function (img) { img.setAttribute('data-es-resolving', '1'); });
-        var items = images.map(function (img) {
-          return {
-            esUrl: img.getAttribute('data-es-url') || '',
-            image: '',
-            title: img.getAttribute('data-preview-title') || '',
-            category: img.getAttribute('data-preview-category') || ''
-          };
-        });
-        google.script.run
-          .withSuccessHandler(function (resolvedUrls) {
-            var urls = Array.isArray(resolvedUrls) ? resolvedUrls : [];
-            images.forEach(function (img, index) {
-              var resolvedUrl = urls[index] || '';
-              if (resolvedUrl && /^https?:\/\//i.test(resolvedUrl)) { if (img.hasAttribute('data-src')) img.setAttribute('data-src', resolvedUrl); else img.src = resolvedUrl; img.setAttribute('data-es-resolved', '1'); }
-              img.removeAttribute('data-es-resolving');
-            });
-          })
-          .withFailureHandler(function () {
-            images.forEach(function (img) { img.removeAttribute('data-es-resolving'); });
-          })
-          .resolveEsThumbnailUrls(items);
-      }, 0);
-    }
     function setTheme(mode) {
       document.documentElement.classList.toggle('dark', mode === 'dark');
       localStorage.setItem('archive-theme', mode);
