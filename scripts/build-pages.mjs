@@ -39,6 +39,11 @@ if (!Array.isArray(data.items) || !data.items.length ||
   throw new Error('Archive API did not return a usable list');
 }
 
+// Never publish incomplete local imports in the static bootstrap.
+data.items = data.items.filter(row =>
+  ['eroscripts', 'patreon', 'discord', 'releaseDate'].some(key => String(row[key] || '').trim())
+);
+if (!data.items.length) throw new Error('No published archive entries returned');
 const snapshot = JSON.stringify({ items: data.items, updatedAt: Date.now() }).replace(/</g, '\\u003c');
 const revision = createHash('sha256').update(JSON.stringify(data.items)).digest('hex').slice(0, 16);
 const index = await readFile('index.html', 'utf8');

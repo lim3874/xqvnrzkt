@@ -28,6 +28,11 @@
     var result = [];
     (Array.isArray(items) ? items : []).forEach(function (row) {
       if (!row || typeof row !== 'object') return;
+      // Local imports can precede publication. Keep them in the source until
+      // the next refresh supplies a post link or release date.
+      if (!['eroscripts', 'patreon', 'discord', 'releaseDate'].some(function (field) {
+        return !!cleanTitle(row[field]);
+      })) return;
       var title = cleanTitle(row.title);
       var category = cleanTitle(row.category);
       var key = category.toLowerCase() + '|' + title.toLowerCase();
@@ -133,7 +138,11 @@
       if (!data || !Array.isArray(data.items) || !data.items.length) {
         status('Showing saved archive. Retrying automatically.'); return;
       }
-      all = canonicalRows(data.items);
+      var fresh = canonicalRows(data.items);
+      if (!fresh.length) {
+        status('Showing saved archive. Retrying automatically.'); return;
+      }
+      all = fresh;
       snapshot = {items: all, updatedAt: Date.now()};
       window.ARCHIVE_ALL = all;
       try {localStorage.setItem(key, JSON.stringify(snapshot));} catch (error) {}
