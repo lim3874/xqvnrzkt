@@ -1,7 +1,7 @@
 (function () {
   'use strict';
   var endpoint = 'https://script.google.com/macros/s/AKfycbxyuX5LrMqLzjCS2dhlyq8cHVcEMkE49xd2SUepFb-YlO4H61eHzbPqQ9tSOWMtdxS6/exec';
-  var key = 'archive-public-data-v2';
+  var key = 'archive-public-data-v3';
   var snapshot = (typeof window !== 'undefined' && window.ARCHIVE_BOOTSTRAP) || {items: [], updatedAt: 0};
   try {
     var saved = JSON.parse(localStorage.getItem(key) || 'null');
@@ -97,7 +97,7 @@
       var category = cleanTitle(row.category);
       var key = category.toLowerCase() + '|' + title.toLowerCase();
       // Only merge differently titled rows when BOTH publication IDs
-      // agree, metadata is compatible and one is a known alias.
+      // agree, metadata is compatible and the titles are a verified alias or part 1.
       var publication = row.discord && row.eroscripts && row.length && row.releaseDate &&
         [category, row.discord, reference(row.eroscripts, 'eroscripts'), row.length, row.releaseDate].join('|');
       var alias = publications.get(publication);
@@ -105,8 +105,15 @@
         var sameImage = row.image && alias.image === row.image;
         var knownAlias = ['1532857137598955691','1432102795443699784','1501852443678609498']
           .includes(row.discord.split('/').pop());
-        if (knownAlias && alias.title !== title) {
-          if ((!alias.image && row.image) || (sameImage && title.length > alias.title.length)) {
+        var firstEdition = [alias.title, title].some(function (name, index, pair) {
+          return name.toLowerCase() === pair[1 - index].toLowerCase() + ' 1';
+        });
+        if ((knownAlias || firstEdition) && alias.title !== title) {
+          var preferIncoming = firstEdition
+            ? (!alias.patreon && row.patreon) || (!!alias.patreon === !!row.patreon && title.length < alias.title.length)
+            : (!alias.image && row.image) || (sameImage && title.length > alias.title.length);
+          if (preferIncoming) {
+            if (firstEdition && row.image) alias.image = row.image;
             alias.title = title;
             alias.eroscripts = row.eroscripts;
           }

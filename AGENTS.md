@@ -7,3 +7,4 @@
 - Verify the Pages build and the public URL after deployment.
 
 - Run the Node build and check the deployed snapshot for conflicting links, duplicate threads and unapproved files. Keep build, cache and live refresh on the same canonicalRows implementation. Publish matching patch notes for each version.
+v1.20.4부터 첫 편 별칭, 충돌하는 게시물, 메타데이터 보존을 tests/test_archive_static.cjs로 검사하고 배포 후 두 공개 데이터 경로를 대조합니다.
