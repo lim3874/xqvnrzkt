@@ -5,7 +5,7 @@ on:
     branches: [main]
   workflow_dispatch:
   schedule:
-    - cron: '3,13,23,33,43,53 * * * *'
+    - cron: '13,43 * * * *'
 
 permissions:
   contents: read
@@ -16,21 +16,26 @@ concurrency:
 
 jobs:
   build:
+    outputs:
+      changed: ${{ steps.snapshot.outputs.changed }}
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: '22'
       - name: Build fresh public snapshot
+        id: snapshot
         run: node scripts/build-pages.mjs
       - uses: actions/upload-pages-artifact@v4
+        if: steps.snapshot.outputs.changed != 'false'
         with:
           path: _site
 
   publish:
     needs: build
+    if: needs.build.outputs.changed != 'false'
     runs-on: ubuntu-latest
     timeout-minutes: 8
     environment: github-pages

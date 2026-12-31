@@ -218,6 +218,11 @@
     function cleanup() {clearTimeout(timeout); script.remove(); delete window[callback]; pending = false;}
     window[callback] = function (data) {
       cleanup();
+      if (data && data.revision && data.revision === snapshot.revision &&
+          (data.unchanged || Array.isArray(data.items))) {
+        status('Checked ' + new Date().toLocaleTimeString());
+        return;
+      }
       if (!data || !Array.isArray(data.items) || !data.items.length) {
         status('Showing saved archive. Retrying automatically.'); return;
       }
@@ -226,15 +231,16 @@
         status('Showing saved archive. Retrying automatically.'); return;
       }
       all = fresh;
-      snapshot = {items: all, updatedAt: Date.now()};
+      snapshot = {items: all, updatedAt: Date.now(), revision: data.revision || ''};
       window.ARCHIVE_ALL = all;
       try {localStorage.setItem(key, JSON.stringify(snapshot));} catch (error) {}
       window.dispatchEvent(new CustomEvent('archive:data'));
       status('Updated ' + new Date(snapshot.updatedAt).toLocaleTimeString());
     };
     script.onerror = function () {cleanup(); status('Showing saved archive. Retrying automatically.');};
-    timeout = setTimeout(script.onerror, 20000);
-    script.src = endpoint + '?action=archive-data&callback=' + callback;
+    timeout = setTimeout(script.onerror, 45000);
+    script.src = endpoint + '?action=archive-data&callback=' + callback +
+      (snapshot.revision ? '&since=' + encodeURIComponent(snapshot.revision) : '');
     document.head.appendChild(script);
   }
   window.archivePage = page;
